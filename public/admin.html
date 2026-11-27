@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Waitlist Signups</title>
+<style>
+  :root { --bg:#FFF6EA; --card:#fff; --ink:#1B1B1F; --mute:#5E6070; --line:#EADCC8; --accent:#FF6A2B; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#141416; --card:#1E1E22; --ink:#F3F3F5; --mute:#A0A2AE; --line:#2E2E34; color-scheme: dark; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 Inter, system-ui, -apple-system, sans-serif; }
+  main { max-width:640px; margin:0 auto; padding:32px 16px; }
+  h1 { margin:0 0 16px; font-size:28px; }
+  .row { display:flex; gap:8px; }
+  input { flex:1; min-width:0; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--card); color:var(--ink); }
+  button { font:inherit; font-weight:700; padding:10px 14px; border:0; border-radius:10px; background:var(--accent); color:#fff; cursor:pointer; }
+  .count { font-size:40px; font-weight:800; margin:24px 0 4px; font-variant-numeric: tabular-nums; }
+  ul { list-style:none; padding:0; margin:16px 0 0; background:var(--card); border:1px solid var(--line); border-radius:12px; }
+  li { display:flex; justify-content:space-between; gap:12px; padding:10px 14px; border-top:1px solid var(--line); }
+  li:first-child { border-top:0; }
+  li span:last-child { color:var(--mute); font-size:14px; white-space:nowrap; }
+  li span:first-child { min-width:0; overflow-wrap:anywhere; }
+  .err { color:#D92D20; font-weight:600; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Waitlist signups</h1>
+  <form id="f" class="row"><input id="pw" type="password" placeholder="Password (your IMPORT_TOKEN)" autocomplete="current-password" /><button>Show</button></form>
+  <p class="err" id="err" hidden></p>
+  <section id="out" hidden>
+    <div class="count" id="count"></div>
+    <div class="row"><button type="button" id="copy">Copy all emails</button></div>
+    <ul id="list"></ul>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let emails = [];
+  async function load(pw) {
+    $("err").hidden = true;
+    const r = await fetch("/api/waitlist?token=" + encodeURIComponent(pw), { cache: "no-store" }).catch(() => null);
+    const j = r ? await r.json().catch(() => ({})) : { error: "Couldn't reach the server" };
+    if (!r || !r.ok) { $("err").textContent = j.error || "Something went wrong"; $("err").hidden = false; return; }
+    try { sessionStorage.setItem("pw", pw); } catch {}
+    emails = j.people.map((p) => p.email);
+    $("count").textContent = j.count + (j.count === 1 ? " person" : " people");
+    $("list").replaceChildren(...j.people.map((p) => {
+      const li = document.createElement("li");
+      const a = document.createElement("span"); a.textContent = p.email;
+      const b = document.createElement("span"); b.textContent = new Date(p.at).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+      li.append(a, b); return li;
+    }));
+    $("out").hidden = false;
+  }
+  $("f").addEventListener("submit", (e) => { e.preventDefault(); if ($("pw").value) load($("pw").value); });
+  $("copy").addEventListener("click", () => {
+    navigator.clipboard?.writeText(emails.join(", ")).then(() => { $("copy").textContent = "Copied"; setTimeout(() => ($("copy").textContent = "Copy all emails"), 1500); }).catch(() => {});
+  });
+  try { const pw = sessionStorage.getItem("pw"); if (pw) { $("pw").value = pw; load(pw); } } catch {}
+</script>
+</body>
+</html>

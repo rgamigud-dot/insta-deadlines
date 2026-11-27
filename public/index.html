@@ -2,116 +2,182 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="robots" content="noindex" />
-<title>Insta Deadlines</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Deadline Catcher</title>
+<meta name="description" content="Share an Instagram post and every scholarship, competition and program deadline in it goes to your Google Calendar, Todoist or Notion." />
+<meta property="og:title" content="Deadline Catcher" />
+<meta property="og:description" content="Share an Instagram post. Every deadline in it lands on your calendar." />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Patrick+Hand&family=Inter:wght@400;500;600;700&display=swap" />
 <style>
-  :root { --bg:#f7f7f8; --card:#fff; --ink:#111827; --muted:#6b7280; --line:#e5e7eb; --ok:#15803d; --bad:#b91c1c; --accent:#2563eb; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0b0d12; --card:#151922; --ink:#f3f4f6; --muted:#9ca3af; --line:#272c38; --ok:#4ade80; --bad:#f87171; --accent:#60a5fa; } }
+  /* Grid-paper page in the ad's colors: big bold headline, phone demo beside the signup, sticker accents. */
+  :root {
+    --paper: #FFF6EA; --grid: #F1E3CF; --ink: #1B1B1F; --mute: #5E6070; --card: #FFFFFF;
+    --orange: #FF6A2B; --yellow: #FFD233; --blue: #2F6BFF; --green: #1FB86A; --pink: #FF5C9A; --purple: #8B5CF6;
+    --display: "Bricolage Grotesque", "Arial Black", system-ui, sans-serif;
+    --hand: "Patrick Hand", "Comic Sans MS", cursive;
+    --body: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  main { max-width:560px; margin:0 auto; padding:32px 16px 64px; }
-  h1 { font-size:28px; margin:0 0 4px; }
-  h2 { font-size:18px; margin:0 0 8px; }
-  p { margin:0 0 12px; }
-  .muted { color:var(--muted); }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:16px; }
-  input, button { font:inherit; border-radius:10px; }
-  input { width:100%; padding:10px 12px; border:1px solid var(--line); background:var(--bg); color:var(--ink); }
-  button, .btn { display:inline-block; padding:10px 14px; border:0; background:var(--ink); color:var(--bg); font-weight:700; cursor:pointer; text-decoration:none; text-align:center; }
-  .btn.blue { background:var(--accent); color:#fff; width:100%; }
-  .row { display:flex; gap:8px; margin-top:6px; }
-  .row input { flex:1; min-width:0; }
-  code { display:block; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; padding:10px 12px; background:var(--bg); border:1px solid var(--line); border-radius:10px; font-size:14px; }
-  ul.checks { list-style:none; padding:0; margin:0; }
-  ul.checks li { padding:4px 0; }
-  .ok { color:var(--ok); font-weight:700; } .bad { color:var(--bad); font-weight:700; }
-  label { font-weight:700; display:block; margin-top:12px; }
-  .item { border-top:1px solid var(--line); padding:10px 0; } .item:first-child { border-top:0; }
-  [hidden] { display:none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; color: var(--ink); font: 17px/1.55 var(--body);
+    background-color: var(--paper);
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: max(32px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+  .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+  .hand { font-family: var(--hand); color: var(--orange); font-size: 30px; line-height: 1; margin: 0 0 8px; }
+  h1 { font-family: var(--display); font-weight: 800; font-size: clamp(40px, 6.2vw, 68px); line-height: 0.98; letter-spacing: -0.03em; margin: 0 0 20px; text-wrap: balance; }
+  h1 .hl { background: linear-gradient(transparent 58%, var(--yellow) 58%, var(--yellow) 92%, transparent 92%); }
+  h1 .or { color: var(--orange); }
+  .lede { font-size: 19px; color: var(--mute); max-width: 34em; margin: 0 0 28px; }
+  .lede b { color: var(--ink); font-weight: 600; }
+
+  form { display: flex; gap: 10px; flex-wrap: wrap; max-width: 520px; }
+  input[type=email] { flex: 1 1 240px; min-width: 0; font: inherit; padding: 15px 18px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--card); color: var(--ink); }
+  input[type=email]:focus { outline: 3px solid var(--blue); outline-offset: 2px; }
+  button { font: 700 17px var(--body); padding: 15px 22px; border: 2.5px solid var(--ink); border-radius: 14px; background: var(--orange); color: #fff; cursor: pointer; box-shadow: 4px 4px 0 var(--ink); transition: transform .08s, box-shadow .08s; }
+  button:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+  button:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--ink); }
+  button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+  button[disabled] { opacity: .6; cursor: wait; }
+  .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .msg { min-height: 1.6em; margin: 12px 0 0; font-weight: 600; }
+  .msg.ok { color: var(--green); } .msg.bad { color: #D92D20; }
+  .done { display: inline-block; font-family: var(--hand); font-size: 26px; background: var(--yellow); border: 2.5px solid var(--ink); border-radius: 14px; padding: 10px 18px; transform: rotate(-2deg); box-shadow: 4px 4px 0 var(--ink); }
+  .works { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; align-items: center; font-size: 15px; color: var(--mute); }
+  .chip { font-weight: 600; color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 4px 12px; }
+
+  .stage { position: relative; display: flex; justify-content: center; }
+  .phone { position: relative; width: min(300px, 78vw); aspect-ratio: 9 / 19.5; max-width: 100%; background: var(--ink); border-radius: 46px; padding: 12px; box-shadow: 10px 12px 0 rgba(27,27,31,.12); transform: rotate(3deg); }
+  .screen { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #fff; position: relative; }
+  .screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .soon { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 56px 16px 16px; background: #fff; }
+  .soon .row { border-radius: 14px; padding: 12px 14px; font: 700 15px var(--body); color: #fff; }
+  .soon .row small { display: block; font-weight: 500; opacity: .9; }
+  .soon .cap { font-family: var(--hand); font-size: 22px; text-align: center; margin-top: auto; color: var(--mute); }
+  .sticker { position: absolute; font: 800 18px var(--display); border: 2.5px solid var(--ink); border-radius: 14px; padding: 8px 14px; box-shadow: 4px 4px 0 var(--ink); background: var(--card); white-space: nowrap; }
+  .s1 { left: -4px; top: 18%; background: var(--yellow); transform: rotate(-7deg); }
+  .s2 { right: -4px; bottom: 16%; background: var(--green); color: #fff; transform: rotate(5deg); }
+
+  .how { margin-top: 72px; }
+  .how h2 { font-family: var(--display); font-weight: 800; font-size: clamp(30px, 4vw, 42px); letter-spacing: -0.02em; margin: 0 0 20px; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .step { background: var(--card); border: 2.5px solid var(--ink); border-radius: 20px; padding: 22px; box-shadow: 5px 5px 0 var(--ink); }
+  .step .n { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font: 800 20px var(--display); color: #fff; border: 2.5px solid var(--ink); margin-bottom: 12px; }
+  .step h3 { font: 800 21px/1.2 var(--display); margin: 0 0 6px; }
+  .step p { margin: 0; color: var(--mute); font-size: 16px; }
+  .step:nth-child(1) .n { background: var(--blue); } .step:nth-child(2) .n { background: var(--pink); } .step:nth-child(3) .n { background: var(--purple); }
+
+  .again { margin-top: 64px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .again p { font-family: var(--hand); font-size: 28px; margin: 0; }
+  .again form { justify-content: center; }
+  footer { margin-top: 56px; text-align: center; color: var(--mute); font-size: 14px; }
+
+  @media (max-width: 820px) {
+    .hero { grid-template-columns: 1fr; gap: 40px; }
+    .stage { order: 2; }
+    .steps { grid-template-columns: 1fr; }
+    .s1 { left: 0; } .s2 { right: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
-<main>
-  <h1>Insta Deadlines</h1>
-  <p class="muted">Share an Instagram post, reel or slideshow from your iPhone, and every competition or application deadline in it goes to <span id="dest">your calendar</span>.</p>
+<main class="wrap">
+  <section class="hero">
+    <div>
+      <p class="hand">be honest...</p>
+      <h1>How many deadlines are hiding in your <span class="hl">Saved</span> folder? <span class="or">Never miss one again.</span></h1>
+      <p class="lede">Share any Instagram post, reel or slideshow. It reads <b>every slide, every video frame and the caption</b>, finds each scholarship, competition and program, and puts the deadlines on <b>your own calendar</b>.</p>
 
-  <form class="card" id="login">
-    <h2>Check your setup</h2>
-    <p class="muted">Type the import token you picked when you deployed.</p>
-    <div class="row"><input id="token" type="password" placeholder="Import token" autocomplete="off" /><button>Check</button></div>
-    <p class="bad" id="loginError" hidden></p>
-  </form>
+      <div id="signup1">
+        <form data-form>
+          <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
+          <input type="email" id="email1" name="email" required placeholder="you@email.com" autocomplete="email" aria-label="Your email" />
+          <button type="submit">Join the waitlist</button>
+        </form>
+        <p class="msg" role="status" aria-live="polite"></p>
+      </div>
 
-  <section id="setup" hidden>
-    <div class="card">
-      <h2>1. Status</h2>
-      <ul class="checks" id="checks"></ul>
+      <div class="works">Works with <span class="chip">Google Calendar</span><span class="chip">Apple Calendar</span><span class="chip">Todoist</span><span class="chip">Notion</span></div>
     </div>
-    <div class="card">
-      <h2>2. Add the Shortcut to your iPhone</h2>
-      <p id="noShortcut" class="muted" hidden>Get the "Add Deadlines" Shortcut link from whoever shared this with you.</p>
-      <a id="shortcut" class="btn blue" hidden>Get the "Add Deadlines" Shortcut</a>
-      <p style="margin-top:12px">When you add it, it asks two questions. Paste these:</p>
-      <label>Your address</label>
-      <div class="row"><code id="site"></code><button type="button" data-copy="site">Copy</button></div>
-      <label>Your import token</label>
-      <div class="row"><code id="tok"></code><button type="button" data-copy="tok">Copy</button></div>
-      <p class="muted" id="calNote" style="margin-top:12px" hidden>Deadlines go into your iPhone's default calendar. To use Google Calendar: iPhone Settings, Calendar, Accounts, add your Google account, then set Default Calendar to a Google one.</p>
+
+    <div class="stage">
+      <div class="phone">
+        <div class="screen">
+          <video id="demo" src="/demo.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording of a post being shared and its deadlines added"></video>
+          <div class="soon" id="soon" hidden>
+            <div class="row" style="background:var(--blue)">Future Leaders Scholarship<small>Due Mon, Dec 1</small></div>
+            <div class="row" style="background:var(--pink)">Young Writers Prize<small>Due Fri, Dec 12</small></div>
+            <div class="row" style="background:var(--green)">Global Space Challenge<small>Due Jan 10</small></div>
+            <div class="row" style="background:var(--purple)">Summer Research Program<small>Opens around Feb 1</small></div>
+            <p class="cap">demo video coming soon</p>
+          </div>
+        </div>
+      </div>
+      <div class="sticker s1">found it in 15 sec ⏱️</div>
+      <div class="sticker s2">added to calendar ✓</div>
     </div>
-    <form class="card" id="test">
-      <h2>3. Try a post (nothing is saved)</h2>
-      <div class="row"><input id="url" placeholder="https://www.instagram.com/p/..." /><button>Read it</button></div>
-      <p class="muted" id="testStatus" style="margin-top:10px"></p>
-      <div id="results"></div>
-    </form>
   </section>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Tap Share</h3><p>On any post, reel or slideshow about an opportunity, tap Share and pick the shortcut.</p></div>
+      <div class="step"><div class="n">2</div><h3>AI reads all of it</h3><p>Slide 6 of 9, a line said once in a reel, the end of the caption. It finds every deadline.</p></div>
+      <div class="step"><div class="n">3</div><h3>Pick, and it's saved</h3><p>Choose the ones you want. They go to Google Calendar, Todoist or Notion with the link and details.</p></div>
+    </div>
+  </section>
+
+  <section class="again" id="signup2">
+    <p>want it first?</p>
+    <form data-form>
+      <label class="trap" aria-hidden="true">Leave this empty <input name="website" tabindex="-1" autocomplete="off" /></label>
+      <input type="email" id="email2" name="email" required placeholder="you@email.com" autocomplete="email" aria-label="Your email" />
+      <button type="submit">Join the waitlist</button>
+    </form>
+    <p class="msg" role="status" aria-live="polite"></p>
+  </section>
+
+  <footer>Made by a student who missed one too many deadlines.</footer>
 </main>
 <script>
-const $ = (id) => document.getElementById(id);
-let token = "";
-try { token = localStorage.getItem("importToken") || ""; } catch {}
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const video = document.getElementById("demo");
+  const showSoon = () => { video.hidden = true; document.getElementById("soon").hidden = false; };
+  video.addEventListener("error", showSoon);
+  if (video.error) showSoon();
 
-async function check() {
-  $("loginError").hidden = true;
-  const r = await fetch("/api/setup", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token }) }).catch(() => null);
-  const j = r ? await r.json().catch(() => ({})) : { error: "Couldn't reach the server" };
-  if (!r || !r.ok) { $("loginError").textContent = j.error || "Something went wrong"; $("loginError").hidden = false; return; }
-  try { localStorage.setItem("importToken", token); } catch {}
-  $("dest").textContent = j.destinationLabel;
-  const line = (ok, text) => `<li><span class="${ok ? "ok" : "bad"}">${ok ? "✓" : "✗"}</span> ${text}</li>`;
-  $("checks").innerHTML =
-    line(true, "Import token is right") +
-    line(j.ready.apify, j.ready.apify ? "Instagram reader (Apify) is set" : "APIFY_TOKEN is missing. Add it in Vercel, then redeploy.") +
-    line(j.ready.anthropic, j.ready.anthropic ? "Claude is set" : "ANTHROPIC_API_KEY is missing. Add it in Vercel, then redeploy.") +
-    line(!j.destinationError, j.destinationError ? `${esc(j.destinationLabel)}: ${esc(j.destinationError)}` : `Deadlines go to <b>${esc(j.destinationLabel)}</b>`);
-  $("site").textContent = j.site || location.origin;
-  $("tok").textContent = token;
-  $("shortcut").hidden = !j.shortcutUrl; $("noShortcut").hidden = !!j.shortcutUrl;
-  if (j.shortcutUrl) $("shortcut").href = j.shortcutUrl;
-  $("calNote").hidden = j.destination !== "calendar";
-  $("login").hidden = true; $("setup").hidden = false;
-}
-
-$("login").addEventListener("submit", (e) => { e.preventDefault(); token = $("token").value.trim(); if (token) check(); });
-document.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => {
-  navigator.clipboard?.writeText($(b.dataset.copy).textContent).then(() => { b.textContent = "Copied"; setTimeout(() => (b.textContent = "Copy"), 1500); });
-}));
-$("test").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const url = $("url").value.trim(); if (!url) return;
-  $("results").innerHTML = ""; $("testStatus").textContent = "Reading the post. This takes 10 to 45 seconds...";
-  const started = Date.now();
-  const r = await fetch("/api/instagram/extract", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ url, token }) }).catch(() => null);
-  const j = r ? await r.json().catch(() => ({})) : { error: "Couldn't reach the server" };
-  const secs = Math.round((Date.now() - started) / 1000);
-  if (j.error) { $("testStatus").innerHTML = `<span class="bad">${esc(j.error)}</span>`; return; }
-  $("testStatus").textContent = `Found ${j.count} in ${secs}s.` + (j.notes ? " " + j.notes : "");
-  $("results").innerHTML = (j.items || []).map((it) => `<div class="item"><b>${esc(it.label)}</b><div class="muted">${esc(it.details)}</div></div>`).join("");
-});
-if (token) { $("token").value = token; check(); }
+  document.querySelectorAll("[data-form]").forEach((form) => {
+    const box = form.parentElement;
+    const msg = box.querySelector(".msg");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector("button");
+      const email = form.email.value.trim();
+      msg.className = "msg"; msg.textContent = "";
+      btn.disabled = true; btn.textContent = "Adding you...";
+      try {
+        const r = await fetch("/api/waitlist", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, website: form.website.value }) });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw new Error(j.error || "Something went wrong. Try again in a minute.");
+        document.querySelectorAll("[data-form]").forEach((f) => {
+          const done = document.createElement("div");
+          done.className = "done"; done.textContent = "You're on the list! 🎉";
+          f.replaceWith(done);
+        });
+        document.querySelectorAll(".msg").forEach((m) => { m.className = "msg ok"; m.textContent = ""; });
+        msg.textContent = "We'll email you as soon as it's ready.";
+      } catch (err) {
+        msg.className = "msg bad"; msg.textContent = err.message;
+        btn.disabled = false; btn.textContent = "Join the waitlist";
+      }
+    });
+  });
 </script>
 </body>
 </html>

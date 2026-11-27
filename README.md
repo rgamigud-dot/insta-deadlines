@@ -16,7 +16,7 @@ It runs on your own free Vercel account with your own keys. Nobody else sees you
 
 **2. Fill in the settings Vercel asks for** (see [What you need](#what-you-need)), then click **Deploy**.
 
-**3. Open your new site** (Vercel shows the link, like `https://insta-deadlines-abc.vercel.app`) and type your import token. It checks everything is set up and shows a green tick for each part.
+**3. Open your setup page**: your site address with `/setup` on the end, like `https://insta-deadlines-abc.vercel.app/setup`, and type your import token. It checks everything is set up and shows a green tick for each part.
 
 **4. Add the Shortcut to your iPhone.** On that page, tap **Get the "Add Deadlines" Shortcut**. When it asks two questions, paste your address and import token (both have Copy buttons on the page).
 
@@ -53,5 +53,5 @@ Optional settings, in Vercel > your project > Settings > Environment Variables (
 
 - `api/instagram/extract.ts`: Apify fetches the post, ffmpeg pulls frames from reels, and Claude reads the caption and every image. Answers in 10 to 45 seconds, always under the iPhone's 60.
 - `api/instagram/confirm.ts`: sends what you picked to Todoist or Notion (`api/_destinations.ts`), or hands it back to the Shortcut to add to your calendar.
-- `api/setup.ts` and `public/index.html`: the setup and test page.
+- `api/setup.ts` and `public/setup.html`: the setup and test page. `public/index.html` and `api/waitlist.ts`: the waitlist page.
 - `docs/IPHONE-SHORTCUT.md`: how the Shortcut is built. `docs/PUBLISHING.md`: how to share your own copy.

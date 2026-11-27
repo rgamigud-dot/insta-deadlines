@@ -10,5 +10,6 @@
     "api/instagram/confirm.ts": {
       "maxDuration": 60
     }
-  }
+  },
+  "cleanUrls": true
 }
