@@ -38,27 +38,89 @@ function storageNames(): string {
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,}$/;
 
+// Fallback store when there's no Redis: a named Apify key-value store, using the APIFY_TOKEN the importer already needs.
+const APIFY = "https://api.apify.com/v2";
+type Store = { add(email: string, at: string): Promise<void>; all(): Promise<Record<string, string>> };
+
+function apifyStore(): Store | null {
+  const token = process.env.APIFY_TOKEN;
+  if (!token) return null;
+  const h = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  let id: string | null = null;
+  const storeId = async () => {
+    if (id) return id;
+    const r = await fetch(`${APIFY}/key-value-stores?name=waitlist-signups`, { method: "POST", headers: h });
+    if (!r.ok) throw new Error(`Apify store ${r.status}`);
+    id = (await r.json()).data.id as string;
+    return id;
+  };
+  // Record keys allow only a few characters, so key by a hash of the email; the record holds the email itself.
+  const keyFor = async (email: string) => {
+    const { createHash } = await import("node:crypto");
+    return "e-" + createHash("sha256").update(email).digest("hex").slice(0, 32);
+  };
+  return {
+    async add(email, at) {
+      const s = await storeId();
+      const url = `${APIFY}/key-value-stores/${s}/records/${await keyFor(email)}`;
+      const existing = await fetch(url, { headers: h });
+      if (existing.ok) return; // already on the list
+      const r = await fetch(url, { method: "PUT", headers: h, body: JSON.stringify({ email, at }) });
+      if (!r.ok) throw new Error(`Apify save ${r.status}`);
+    },
+    async all() {
+      const s = await storeId();
+      const out: Record<string, string> = {};
+      let start: string | undefined;
+      for (let page = 0; page < 20; page++) {
+        const r = await fetch(`${APIFY}/key-value-stores/${s}/keys?limit=1000${start ? `&exclusiveStartKey=${start}` : ""}`, { headers: h });
+        if (!r.ok) throw new Error(`Apify list ${r.status}`);
+        const d = (await r.json()).data;
+        const keys: string[] = d.items.map((i: { key: string }) => i.key).filter((k: string) => k.startsWith("e-"));
+        const recs = await Promise.all(keys.map((k) => fetch(`${APIFY}/key-value-stores/${s}/records/${k}`, { headers: h }).then((x) => (x.ok ? x.json() : null))));
+        for (const rec of recs) if (rec?.email) out[rec.email] = rec.at;
+        if (!d.isTruncated) break;
+        start = d.nextExclusiveStartKey;
+      }
+      return out;
+    },
+  };
+}
+
+function redisStore(): Store | null {
+  const db = redis();
+  if (!db) return null;
+  return {
+    async add(email, at) { await db.hsetnx(KEY, email, at); },
+    async all() { return ((await db.hgetall<Record<string, string>>(KEY)) ?? {}) as Record<string, string>; },
+  };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
-  const db = redis();
-  if (!db) return res.status(503).json({ error: "The waitlist isn't connected to its database yet." + storageNames() });
+  const store = redisStore() ?? apifyStore();
+  if (!store) return res.status(503).json({ error: "The waitlist isn't connected to its database yet." + storageNames() });
 
-  if (req.method === "POST") {
-    const b = body(req);
-    if (b.website) return res.status(200).json({ ok: true }); // bot
-    const email = String(b.email ?? "").trim().toLowerCase();
-    if (email.length > 254 || !EMAIL.test(email)) return res.status(400).json({ error: "That email doesn't look right. Check it and try again." });
-    await db.hsetnx(KEY, email, new Date().toISOString());
-    return res.status(200).json({ ok: true });
-  }
+  try {
+    if (req.method === "POST") {
+      const b = body(req);
+      if (b.website) return res.status(200).json({ ok: true }); // bot
+      const email = String(b.email ?? "").trim().toLowerCase();
+      if (email.length > 254 || !EMAIL.test(email)) return res.status(400).json({ error: "That email doesn't look right. Check it and try again." });
+      await store.add(email, new Date().toISOString());
+      return res.status(200).json({ ok: true });
+    }
 
-  if (req.method === "GET") {
-    if (!importAuthorized(req)) return res.status(401).json({ error: "Wrong password" });
-    const all = ((await db.hgetall<Record<string, string>>(KEY)) ?? {}) as Record<string, string>;
-    const people = Object.entries(all)
-      .map(([email, at]) => ({ email, at: String(at) }))
-      .sort((a, b) => b.at.localeCompare(a.at));
-    return res.status(200).json({ count: people.length, people });
+    if (req.method === "GET") {
+      if (!importAuthorized(req)) return res.status(401).json({ error: "Wrong password" });
+      const people = Object.entries(await store.all())
+        .map(([email, at]) => ({ email, at: String(at) }))
+        .sort((a, b) => b.at.localeCompare(a.at));
+      return res.status(200).json({ count: people.length, people });
+    }
+  } catch (err) {
+    console.error("waitlist", err);
+    return res.status(502).json({ error: "Couldn't save that just now. Try again in a minute." });
   }
 
   res.setHeader("Allow", "GET, POST");
