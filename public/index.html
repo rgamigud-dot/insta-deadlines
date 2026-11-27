@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Patrick+Hand&family=Inter:wght@400;500;600;700&display=swap" />
 <style>
-  /* Grid-paper page in the ad's colors: big bold headline, phone demo beside the signup, sticker accents. */
+  /* Grid-paper page in the ad's colors: big bold headline, demo graphic beside the signup, sticker accents. */
   :root {
     --paper: #FFF6EA; --grid: #F1E3CF; --ink: #1B1B1F; --mute: #5E6070; --card: #FFFFFF;
     --orange: #FF6A2B; --yellow: #FFD233; --blue: #2F6BFF; --green: #1FB86A; --pink: #FF5C9A; --purple: #8B5CF6;
@@ -56,11 +56,43 @@
   .phone { position: relative; width: min(300px, 78vw); aspect-ratio: 9 / 19.5; max-width: 100%; background: var(--ink); border-radius: 46px; padding: 12px; box-shadow: 10px 12px 0 rgba(27,27,31,.12); transform: rotate(3deg); }
   .screen { width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #fff; position: relative; }
   .screen video { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .soon { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 10px; padding: 56px 16px 16px; background: #fff; }
-  .soon .row { border-radius: 14px; padding: 12px 14px; font: 700 15px var(--body); color: #fff; }
-  .soon .row small { display: block; font-weight: 500; opacity: .9; }
-  .soon .cap { font-family: var(--hand); font-size: 22px; text-align: center; margin-top: auto; color: var(--mute); }
-  .sticker { position: absolute; font: 800 18px var(--display); border: 2.5px solid var(--ink); border-radius: 14px; padding: 8px 14px; box-shadow: 4px 4px 0 var(--ink); background: var(--card); white-space: nowrap; }
+
+  /* Fallback graphic: an Instagram post, an arrow, and the calendar it fills. */
+  .flow { position: relative; width: min(420px, 100%); display: flex; flex-direction: column; align-items: center; }
+  .card { background: var(--card); border: 2.5px solid var(--ink); border-radius: 20px; box-shadow: 6px 6px 0 var(--ink); width: 100%; overflow: hidden; }
+  .post { width: 86%; align-self: flex-start; transform: rotate(-2.5deg); }
+  .post .top { display: flex; align-items: center; gap: 10px; padding: 10px 14px; font: 600 14px var(--body); }
+  .post .av { width: 30px; height: 30px; border-radius: 50%; padding: 2px; background: conic-gradient(var(--yellow), var(--orange), var(--pink), var(--purple), var(--yellow)); }
+  .post .av i { display: block; width: 100%; height: 100%; border-radius: 50%; background: var(--blue); border: 2px solid #fff; }
+  .post .dots3 { margin-left: auto; letter-spacing: 2px; color: var(--mute); }
+  .slide { position: relative; aspect-ratio: 5 / 4; background: var(--blue); color: #fff; padding: 18px 20px; display: flex; flex-direction: column; justify-content: center; gap: 6px; border-block: 2.5px solid var(--ink); }
+  .slide .count { position: absolute; top: 10px; right: 12px; font: 600 12px var(--body); background: rgba(27,27,31,.55); border-radius: 999px; padding: 2px 9px; }
+  .slide h4 { font: 800 clamp(24px, 6vw, 30px)/1.02 var(--display); margin: 0; letter-spacing: -0.02em; }
+  .slide p { margin: 0; font: 500 14px var(--body); opacity: .92; }
+  .slide .due { display: inline-block; align-self: flex-start; margin-top: 6px; background: var(--yellow); color: var(--ink); font: 700 14px var(--body); border-radius: 8px; padding: 3px 9px; }
+  .post .cap { padding: 10px 14px 12px; font-size: 13px; line-height: 1.4; color: var(--mute); }
+  .post .cap b { color: var(--ink); }
+  .post .cap mark { background: var(--yellow); color: var(--ink); border-radius: 4px; padding: 0 3px; }
+  .bar { display: flex; justify-content: center; gap: 5px; padding-top: 8px; }
+  .bar span { width: 6px; height: 6px; border-radius: 50%; background: #CFD3DC; } .bar span:first-child { background: var(--blue); }
+
+  .arrow { position: relative; height: 92px; width: 100%; }
+  .arrow svg { position: absolute; left: 34%; top: 0; width: 90px; height: 92px; }
+  .arrow .lbl { position: absolute; left: calc(34% + 92px); top: 26px; font: 26px var(--hand); color: var(--ink); transform: rotate(-3deg); white-space: nowrap; }
+
+  .cal { width: 90%; align-self: flex-end; transform: rotate(2deg); }
+  .cal .head { display: flex; align-items: baseline; justify-content: space-between; padding: 12px 16px; background: var(--orange); color: #fff; border-bottom: 2.5px solid var(--ink); }
+  .cal .head b { font: 800 22px var(--display); }
+  .cal .head span { font: 600 13px var(--body); opacity: .95; }
+  .ev { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1.5px dashed #E2D6C4; }
+  .ev:last-child { border-bottom: 0; }
+  .ev .d { flex: none; width: 44px; text-align: center; font: 800 20px/1 var(--display); }
+  .ev .d small { display: block; font: 600 11px var(--body); color: var(--mute); margin-top: 3px; }
+  .ev .t { flex: 1; min-width: 0; border-left: 5px solid var(--c); padding-left: 10px; font: 600 15px/1.25 var(--body); }
+  .ev .t small { display: block; font-weight: 500; font-size: 12.5px; color: var(--mute); }
+
+  .sticker { position: absolute; font: 800 17px var(--display); border: 2.5px solid var(--ink); border-radius: 14px; padding: 7px 13px; box-shadow: 4px 4px 0 var(--ink); background: var(--card); white-space: nowrap; z-index: 2; }
+  .arrow .sticker { left: 0; top: 24px; background: var(--yellow); transform: rotate(-5deg); }
   .s1 { left: -4px; top: 18%; background: var(--yellow); transform: rotate(-7deg); }
   .s2 { right: -4px; bottom: 16%; background: var(--green); color: #fff; transform: rotate(5deg); }
 
@@ -108,20 +140,38 @@
     </div>
 
     <div class="stage">
-      <div class="phone">
+      <div class="phone" id="phone" hidden>
         <div class="screen">
-          <video id="demo" src="/demo.mp4" autoplay muted loop playsinline preload="metadata" aria-label="Screen recording of a post being shared and its deadlines added"></video>
-          <div class="soon" id="soon" hidden>
-            <div class="row" style="background:var(--blue)">Future Leaders Scholarship<small>Due Mon, Dec 1</small></div>
-            <div class="row" style="background:var(--pink)">Young Writers Prize<small>Due Fri, Dec 12</small></div>
-            <div class="row" style="background:var(--green)">Global Space Challenge<small>Due Jan 10</small></div>
-            <div class="row" style="background:var(--purple)">Summer Research Program<small>Opens around Feb 1</small></div>
-            <p class="cap">demo video coming soon</p>
-          </div>
+          <video id="demo" src="/demo.mp4" autoplay muted loop playsinline preload="auto" aria-label="Screen recording of a post being shared and its deadlines added"></video>
         </div>
       </div>
-      <div class="sticker s1">found it in 15 sec ⏱️</div>
-      <div class="sticker s2">added to calendar ✓</div>
+      <div class="flow" id="flow" role="img" aria-label="An Instagram post listing scholarships turns into dated deadlines on your calendar">
+        <div class="card post">
+          <div class="top"><span class="av"><i></i></span>scholarship.finds<span class="dots3">&middot;&middot;&middot;</span></div>
+          <div class="slide">
+            <span class="count">1/6</span>
+            <h4>4 scholarships closing soon</h4>
+            <p>Swipe for every deadline</p>
+            <span class="due">First one: Dec 1</span>
+          </div>
+          <div class="bar"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          <div class="cap"><b>scholarship.finds</b> Save this! Space Challenge entries <mark>close Jan 10</mark>, research program opens around Feb 1...</div>
+        </div>
+        <div class="arrow" aria-hidden="true">
+          <svg viewBox="0 0 90 92" fill="none" stroke="#1B1B1F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4 C 6 34, 30 60, 52 80"/><path d="M38 80 L53 81 L52 66"/></svg>
+          <span class="lbl">tap Share</span>
+          <span class="sticker">found all 4</span>
+        </div>
+        <div class="card cal">
+          <div class="head"><b>Your calendar</b><span>4 deadlines added</span></div>
+          <div class="ev"><div class="d">1<small>Dec</small></div><div class="t" style="--c:var(--blue)">Future Leaders Scholarship<small>Due, link in notes</small></div></div>
+          <div class="ev"><div class="d">12<small>Dec</small></div><div class="t" style="--c:var(--pink)">Young Writers Prize<small>Due, from slide 4</small></div></div>
+          <div class="ev"><div class="d">10<small>Jan</small></div><div class="t" style="--c:var(--green)">Global Space Challenge<small>Due, from the caption</small></div></div>
+          <div class="ev"><div class="d">1<small>Feb</small></div><div class="t" style="--c:var(--purple)">Summer Research Program<small>Opens, from slide 6</small></div></div>
+        </div>
+      </div>
+      <div class="sticker s1" hidden>found it in 15 sec</div>
+      <div class="sticker s2" hidden>added to calendar</div>
     </div>
   </section>
 
@@ -147,10 +197,10 @@
   <footer>Made by a student who missed one too many deadlines.</footer>
 </main>
 <script>
+  // Show the screen recording once it can play; until then the drawn flow stays.
   const video = document.getElementById("demo");
-  const showSoon = () => { video.hidden = true; document.getElementById("soon").hidden = false; };
-  video.addEventListener("error", showSoon);
-  if (video.error) showSoon();
+  const showVideo = () => { document.getElementById("phone").hidden = false; document.getElementById("flow").remove(); document.querySelectorAll(".s1,.s2").forEach((el) => { el.hidden = false; }); };
+  if (video.readyState >= 2) showVideo(); else video.addEventListener("loadeddata", showVideo, { once: true });
 
   document.querySelectorAll("[data-form]").forEach((form) => {
     const box = form.parentElement;
@@ -167,7 +217,7 @@
         if (!r.ok) throw new Error(j.error || "Something went wrong. Try again in a minute.");
         document.querySelectorAll("[data-form]").forEach((f) => {
           const done = document.createElement("div");
-          done.className = "done"; done.textContent = "You're on the list! 🎉";
+          done.className = "done"; done.textContent = "You're on the list!";
           f.replaceWith(done);
         });
         document.querySelectorAll(".msg").forEach((m) => { m.className = "msg ok"; m.textContent = ""; });
