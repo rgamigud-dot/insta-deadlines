@@ -1,0 +1,14 @@
+{
+  "framework": null,
+  "installCommand": "rm -f package-lock.json && npm install --include=optional --no-audit --no-fund",
+  "outputDirectory": "public",
+  "functions": {
+    "api/instagram/extract.ts": {
+      "maxDuration": 60,
+      "includeFiles": "node_modules/ffmpeg-static/ffmpeg"
+    },
+    "api/instagram/confirm.ts": {
+      "maxDuration": 60
+    }
+  }
+}
