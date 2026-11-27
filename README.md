@@ -54,4 +54,5 @@ Optional settings, in Vercel > your project > Settings > Environment Variables (
 - `api/instagram/extract.ts`: Apify fetches the post, ffmpeg pulls frames from reels, and Claude reads the caption and every image. Answers in 10 to 45 seconds, always under the iPhone's 60.
 - `api/instagram/confirm.ts`: sends what you picked to Todoist or Notion (`api/_destinations.ts`), or hands it back to the Shortcut to add to your calendar.
 - `api/setup.ts` and `public/setup.html`: the setup and test page. `public/index.html` and `api/waitlist.ts`: the waitlist page.
+- The waitlist saves emails in Upstash Redis (Vercel > Storage > Upstash for Redis, prefix `KV`). See signups at `/admin` with your import token.
 - `docs/IPHONE-SHORTCUT.md`: how the Shortcut is built. `docs/PUBLISHING.md`: how to share your own copy.
