@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<title>Deadline Catcher</title>
+<title>Deadlined</title>
 <meta name="description" content="Share an Instagram post and every scholarship, competition and program deadline in it goes to your Google Calendar, Todoist or Notion." />
-<meta property="og:title" content="Deadline Catcher" />
+<meta property="og:title" content="Deadlined" />
 <meta property="og:description" content="Share an Instagram post. Every deadline in it lands on your calendar." />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,6 +31,11 @@
   }
   .wrap { max-width: 1080px; margin: 0 auto; padding: max(32px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
   .hero { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 48px; align-items: center; }
+  .brand { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 36px; }
+  .logo { display: flex; align-items: center; gap: 10px; font: 800 26px var(--display); letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+  .logo .mark { width: 38px; height: 38px; border-radius: 11px; background: var(--orange); border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); display: grid; place-items: center; transform: rotate(-4deg); }
+  .logo .dot { color: var(--orange); }
+  .handle { font: 600 15px var(--body); color: var(--ink); background: var(--card); border: 2px solid var(--ink); border-radius: 999px; padding: 5px 13px; text-decoration: none; white-space: nowrap; }
   .hand { font-family: var(--hand); color: var(--orange); font-size: 30px; line-height: 1; margin: 0 0 8px; }
   h1 { font-family: var(--display); font-weight: 800; font-size: clamp(40px, 6.2vw, 68px); line-height: 0.98; letter-spacing: -0.03em; margin: 0 0 20px; text-wrap: balance; }
   h1 .hl { background: linear-gradient(transparent 58%, var(--yellow) 58%, var(--yellow) 92%, transparent 92%); }
@@ -122,6 +127,10 @@
 </head>
 <body>
 <main class="wrap">
+  <header class="brand">
+    <a class="logo" href="/" aria-label="Deadlined home"><span class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M8 13.5l3 3 5-6"/></svg></span><span>Deadlined<span class="dot">.</span></span></a>
+    <a class="handle" href="https://www.instagram.com/deadlined.app/" rel="noopener">@deadlined.app</a>
+  </header>
   <section class="hero">
     <div>
       <p class="hand">be honest...</p>
@@ -179,7 +188,7 @@
   <section class="how">
     <h2>How it works</h2>
     <div class="steps">
-      <div class="step"><div class="n">1</div><h3>Tap Share</h3><p>On any post, reel or slideshow about an opportunity, tap Share and pick the shortcut.</p></div>
+      <div class="step"><div class="n">1</div><h3>Tap Share</h3><p>On any post, reel or slideshow about an opportunity, tap Share and pick Deadlined.</p></div>
       <div class="step"><div class="n">2</div><h3>AI reads all of it</h3><p>Slide 6 of 9, a line said once in a reel, the end of the caption. It finds every deadline.</p></div>
       <div class="step"><div class="n">3</div><h3>Pick, and it's saved</h3><p>Choose the ones you want. They go to Google Calendar, Todoist or Notion with the link and details.</p></div>
     </div>
@@ -195,7 +204,7 @@
     <p class="msg" role="status" aria-live="polite"></p>
   </section>
 
-  <footer>Made by a student who missed one too many deadlines.</footer>
+  <footer>Deadlined. Made by a student who missed one too many deadlines. Follow along at <a href="https://www.instagram.com/deadlined.app/" rel="noopener" style="color:inherit">@deadlined.app</a>.</footer>
 </main>
 <script>
   // The screen recording plays in the phone; if it can't load, show the drawn post-to-calendar graphic instead.
