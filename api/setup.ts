@@ -17,6 +17,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     destinationLabel: LABEL[dest],
     destinationError: await checkDestination(),
     timeZone: timeZone(),
+    // The project's lasting address (not this one deployment's), so the Shortcut keeps working after redeploys.
+    site: process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : null,
     shortcutUrl: process.env.SHORTCUT_URL || SHORTCUT_URL || null,
     ready: { apify: !!process.env.APIFY_TOKEN, anthropic: !!process.env.ANTHROPIC_API_KEY },
   });

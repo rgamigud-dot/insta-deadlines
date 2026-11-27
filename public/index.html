@@ -87,7 +87,7 @@ async function check() {
     line(j.ready.apify, j.ready.apify ? "Instagram reader (Apify) is set" : "APIFY_TOKEN is missing. Add it in Vercel, then redeploy.") +
     line(j.ready.anthropic, j.ready.anthropic ? "Claude is set" : "ANTHROPIC_API_KEY is missing. Add it in Vercel, then redeploy.") +
     line(!j.destinationError, j.destinationError ? `${esc(j.destinationLabel)}: ${esc(j.destinationError)}` : `Deadlines go to <b>${esc(j.destinationLabel)}</b>`);
-  $("site").textContent = location.origin;
+  $("site").textContent = j.site || location.origin;
   $("tok").textContent = token;
   $("shortcut").hidden = !j.shortcutUrl; $("noShortcut").hidden = !!j.shortcutUrl;
   if (j.shortcutUrl) $("shortcut").href = j.shortcutUrl;
