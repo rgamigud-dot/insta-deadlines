@@ -7,10 +7,31 @@ import { body, importAuthorized } from "./_instagram.js";
 
 const KEY = "waitlist:v1";
 
+// Vercel names these differently depending on how the database was connected (KV_..., UPSTASH_REDIS_..., or a
+// custom prefix like STORAGE_KV_...), so look for any REST URL + token pair, then fall back to a redis:// URL.
 function redis(): Redis | null {
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? new Redis({ url, token }) : null;
+  const env = process.env;
+  const names = Object.keys(env);
+  for (const n of names) {
+    const m = n.match(/^(.*)(REST_API_URL|REDIS_REST_URL)$/);
+    if (!m || !env[n]) continue;
+    const token = env[m[1] + m[2].replace(/URL$/, "TOKEN")];
+    if (token) return new Redis({ url: env[n]!, token });
+  }
+  for (const n of names) {
+    if (!/(^|_)(KV|REDIS)_URL$/.test(n) || !env[n]) continue;
+    try {
+      const u = new URL(env[n]!);
+      if (u.password && /^rediss?:$/.test(u.protocol)) return new Redis({ url: `https://${u.hostname}`, token: decodeURIComponent(u.password) });
+    } catch { /* not a URL */ }
+  }
+  return null;
+}
+
+// Names only (never values), so the error says what the server can see.
+function storageNames(): string {
+  const found = Object.keys(process.env).filter((n) => /KV|REDIS|UPSTASH/.test(n));
+  return found.length ? ` Settings found: ${found.join(", ")}.` : " No database settings found: connect it in Vercel > Storage, then redeploy.";
 }
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,}$/;
@@ -18,7 +39,7 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,}$/;
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader("Cache-Control", "no-store");
   const db = redis();
-  if (!db) return res.status(503).json({ error: "The waitlist isn't connected to its database yet." });
+  if (!db) return res.status(503).json({ error: "The waitlist isn't connected to its database yet." + storageNames() });
 
   if (req.method === "POST") {
     const b = body(req);
