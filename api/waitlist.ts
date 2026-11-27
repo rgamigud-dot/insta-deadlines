@@ -88,7 +88,7 @@ function apifyStore(): Store | null {
   };
 }
 
-// Confirmation email through Apify's send-mail actor (uses APIFY_TOKEN, no email service to set up).
+// Not called right now (turned off 2026-11-27). Confirmation email through Apify's send-mail actor (uses APIFY_TOKEN, no email service to set up).
 // Starting the run returns right away; a failure here never blocks the signup.
 async function sendConfirmation(email: string) {
   const token = process.env.APIFY_TOKEN;
@@ -143,8 +143,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (b.website) return res.status(200).json({ ok: true }); // bot
       const email = String(b.email ?? "").trim().toLowerCase();
       if (email.length > 254 || !EMAIL.test(email)) return res.status(400).json({ error: "That email doesn't look right. Check it and try again." });
-      const isNew = await store.add(email, new Date().toISOString());
-      if (isNew) await sendConfirmation(email);
+      await store.add(email, new Date().toISOString()); // returns true when new; to email new signups, call sendConfirmation(email) then
       return res.status(200).json({ ok: true });
     }
 
