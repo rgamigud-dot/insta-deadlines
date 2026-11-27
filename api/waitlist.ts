@@ -31,7 +31,9 @@ function redis(): Redis | null {
 // Names only (never values), so the error says what the server can see.
 function storageNames(): string {
   const found = Object.keys(process.env).filter((n) => /KV|REDIS|UPSTASH/.test(n));
-  return found.length ? ` Settings found: ${found.join(", ")}.` : " No database settings found: connect it in Vercel > Storage, then redeploy.";
+  const e = process.env;
+  const where = ` (site ${e.VERCEL_PROJECT_PRODUCTION_URL || "?"}, ${e.VERCEL_ENV || "?"}, build ${(e.VERCEL_GIT_COMMIT_SHA || "?").slice(0, 7)}, ${Object.keys(e).length} settings)`;
+  return (found.length ? ` Settings found: ${found.join(", ")}.` : " No database settings found: connect it in Vercel > Storage, then redeploy.") + where;
 }
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,}$/;
