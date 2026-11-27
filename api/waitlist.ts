@@ -40,7 +40,7 @@ const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,253}\.[^\s@]{2,}$/;
 
 // Fallback store when there's no Redis: a named Apify key-value store, using the APIFY_TOKEN the importer already needs.
 const APIFY = "https://api.apify.com/v2";
-type Store = { add(email: string, at: string): Promise<void>; all(): Promise<Record<string, string>> };
+type Store = { add(email: string, at: string): Promise<boolean>; all(): Promise<Record<string, string>> };
 
 function apifyStore(): Store | null {
   const token = process.env.APIFY_TOKEN;
@@ -64,9 +64,10 @@ function apifyStore(): Store | null {
       const s = await storeId();
       const url = `${APIFY}/key-value-stores/${s}/records/${await keyFor(email)}`;
       const existing = await fetch(url, { headers: h });
-      if (existing.ok) return; // already on the list
+      if (existing.ok) return false; // already on the list
       const r = await fetch(url, { method: "PUT", headers: h, body: JSON.stringify({ email, at }) });
       if (!r.ok) throw new Error(`Apify save ${r.status}`);
+      return true;
     },
     async all() {
       const s = await storeId();
@@ -87,11 +88,46 @@ function apifyStore(): Store | null {
   };
 }
 
+// Confirmation email through Apify's send-mail actor (uses APIFY_TOKEN, no email service to set up).
+// Starting the run returns right away; a failure here never blocks the signup.
+async function sendConfirmation(email: string) {
+  const token = process.env.APIFY_TOKEN;
+  if (!token) return;
+  const text = [
+    "You're on the Scheduled waitlist!",
+    "",
+    "Scheduled turns Instagram posts into deadlines on your own calendar. Share a post, reel or slideshow about a scholarship, competition or program, and every deadline in it lands in Google Calendar, Apple Calendar, Todoist or Notion.",
+    "",
+    "We'll email you as soon as it's ready for you to try.",
+    "",
+    "Follow along on Instagram: @scheduled.app",
+  ].join("\n");
+  const html = `<div style="font-family:Inter,Arial,sans-serif;font-size:16px;line-height:1.55;color:#1B1B1F;max-width:520px">
+<p style="font-size:22px;font-weight:800;margin:0 0 12px">You're on the <span style="color:#FF6A2B">Scheduled</span> waitlist!</p>
+<p>Scheduled turns Instagram posts into deadlines on your own calendar. Share a post, reel or slideshow about a scholarship, competition or program, and every deadline in it lands in Google Calendar, Apple Calendar, Todoist or Notion.</p>
+<p>We'll email you as soon as it's ready for you to try.</p>
+<p style="color:#5E6070">Follow along on Instagram: <b>@scheduled.app</b></p></div>`;
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 8000);
+    const r = await fetch(`${APIFY}/acts/apify~send-mail/runs`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ to: email, subject: "You're on the Scheduled waitlist", text, html }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(timer);
+    if (!r.ok) console.error("confirmation email", r.status, await r.text());
+  } catch (err) {
+    console.error("confirmation email", err);
+  }
+}
+
 function redisStore(): Store | null {
   const db = redis();
   if (!db) return null;
   return {
-    async add(email, at) { await db.hsetnx(KEY, email, at); },
+    async add(email, at) { return (await db.hsetnx(KEY, email, at)) === 1; },
     async all() { return ((await db.hgetall<Record<string, string>>(KEY)) ?? {}) as Record<string, string>; },
   };
 }
@@ -107,7 +143,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (b.website) return res.status(200).json({ ok: true }); // bot
       const email = String(b.email ?? "").trim().toLowerCase();
       if (email.length > 254 || !EMAIL.test(email)) return res.status(400).json({ error: "That email doesn't look right. Check it and try again." });
-      await store.add(email, new Date().toISOString());
+      const isNew = await store.add(email, new Date().toISOString());
+      if (isNew) await sendConfirmation(email);
       return res.status(200).json({ ok: true });
     }
 
