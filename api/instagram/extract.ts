@@ -78,7 +78,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     ].filter(Boolean).join(" ");
     const items = withLabels(await findItems(images, post.caption, mediaNote, end, notes));
     timings.claude = Date.now() - t;
-    if (!items.length) notes.push("No competitions or applications found in this post.");
+    if (!items.length) notes.push("No dates, events or deadlines found in this post.");
     return { status: 200, json: { count: items.length, labels: items.map((i) => i.label), items, source, notes: notes.join(" "), found, timings } };
   };
 

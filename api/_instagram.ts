@@ -11,10 +11,17 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
+export const ITEM_TYPES = ["competition", "application", "event", "release", "deal", "deadline", "other"] as const;
+export type ItemType = (typeof ITEM_TYPES)[number];
+/** What the date is: a deadline to act by, the day something happens, the day something comes out, or the day a deal ends. */
+export const DATE_KINDS = ["deadline", "event", "release", "ends"] as const;
+export type DateIs = (typeof DATE_KINDS)[number];
+
 export type Item = {
   title: string;
-  type: "competition" | "application";
-  deadline: string | null;
+  type: ItemType;
+  deadline: string | null; // the date that goes on the calendar (a deadline, event day, release day or end of a deal)
+  date_is: DateIs;
   deadline_text: string;
   opens: string | null; // when applications open, if the post gives no deadline
   details: string;
@@ -60,12 +67,18 @@ export function plannedDate(it: Partial<Item>, today = todayET()): Plan {
   return { date: addDays(today, 14), kind: "none" };
 }
 
-/** "Title · due Jan 10", "Title · opens ~Feb 1" or "Title · no deadline yet", unique across the list. */
+/** Older items had no date_is: they were all deadlines. */
+export function dateIs(it: Partial<Item>): DateIs {
+  return DATE_KINDS.includes(it.date_is as DateIs) ? (it.date_is as DateIs) : "deadline";
+}
+const DATE_WORD: Record<DateIs, string> = { deadline: "due", event: "on", release: "out", ends: "ends" };
+
+/** "Title · due Jan 10", "Concert · on Dec 5", "Title · opens ~Feb 1" or "Title · no date yet", unique across the list. */
 export function withLabels<T extends Partial<Item>>(items: T[], today = todayET()): (T & { label: string })[] {
   const used = new Set<string>();
   return items.map((it) => {
     const p = plannedDate(it, today);
-    const when = p.kind === "due" ? `due ${shortDate(p.date, today)}` : p.kind === "opens" ? `opens ~${shortDate(p.date, today)}` : "no deadline yet";
+    const when = p.kind === "due" ? `${DATE_WORD[dateIs(it)]} ${shortDate(p.date, today)}` : p.kind === "opens" ? `opens ~${shortDate(p.date, today)}` : "no date yet";
     const base = `${String(it.title ?? "").trim()} · ${when}`;
     let label = base;
     for (let n = 2; used.has(label); n++) label = `${base} (${n})`;
@@ -366,12 +379,13 @@ const ITEM_SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "type", "deadline", "deadline_text", "opens", "details", "link"],
+        required: ["title", "type", "date", "date_is", "date_text", "opens", "details", "link"],
         properties: {
           title: { type: "string" },
-          type: { type: "string", enum: ["competition", "application"] },
-          deadline: { type: ["string", "null"] },
-          deadline_text: { type: "string" },
+          type: { type: "string", enum: ITEM_TYPES },
+          date: { type: ["string", "null"] },
+          date_is: { type: "string", enum: DATE_KINDS },
+          date_text: { type: "string" },
           opens: { type: ["string", "null"] },
           details: { type: "string" },
           link: { type: ["string", "null"] },
@@ -385,18 +399,19 @@ function prompt(today: string, caption: string, mediaNote: string): string {
   return `Today is ${today} (${timeZone()}).
 
 This is an Instagram post. ${mediaNote}
-Find EVERY competition, application, scholarship, program, internship, contest, challenge or other opportunity it mentions. One post often lists several, usually one per slide of a slideshow, and the first slide is often just a title card, so look at EVERY image and list each opportunity separately. Read the text inside the images carefully, including small print, and use the caption too.
+Find EVERYTHING in it that someone might want on their calendar or to-do list: any date, deadline, event or opportunity. That includes applications, registrations, sign-ups, competitions, contests, scholarships, programs, internships, jobs, camps, classes, tryouts, auditions, concerts, tours, shows, festivals, games, meetups, workshops, webinars, launches, product drops, show, movie or album premieres and releases, new episodes, sales and deals, promo codes, giveaways, and any other event, deadline or dated thing.
+Be generous. If the post mentions applying, registering, signing up, entering, buying, attending, or shows any date or event, include it, even if no date is given. When unsure, include it: the person picks which ones to keep. Only return an empty list if the post truly has no date, event, deadline or opportunity at all.
+One post often lists several, usually one per slide of a slideshow, and the first slide is often just a title card, so look at EVERY image and list each one separately. Read the text inside the images carefully, including small print, dates on posters and flyers, and use the caption too. Things with several separate dates (tour stops, a series of sessions or games, early and regular deadlines) get one item per date, with the city, session or round in the title.
 
 For each one return:
-- title: a short name, e.g. "Congressional App Challenge"
-- type: "competition" for contests, challenges, hackathons, olympiads and awards you compete for; "application" for scholarships, programs, internships, fellowships, camps and anything else you apply to
-- deadline: the application or submission deadline as YYYY-MM-DD, or null if the post gives none. Resolve dates without a year (like "Jan 15") to the next upcoming date on or after today. If only a month is given, use the last day of that month. If there are several dates, use the application/registration/submission deadline.
-- deadline_text: exactly what the post says about the deadline or about when it opens ("" if nothing)
-- opens: only when deadline is null: the date applications/registration open, if the post says (e.g. "expected to open in early February" -> the 1st of that month, "mid February" -> the 15th, "late February" -> the 20th, "February" -> the 1st), as YYYY-MM-DD resolved to the next upcoming date. Otherwise null.
-- details: 1-2 lines: who it's for, prizes or what you get, key requirements
-- link: the sign-up or info link if one is shown (in the images or caption), else null. Don't make one up.
-
-If the post has no opportunities, return {"items": []}.
+- title: a short name, e.g. "Congressional App Challenge", "Summer Robotics Camp", "Olivia Rodrigo concert · Chicago", "Stranger Things season 5 premiere", "Nike Black Friday sale"
+- type: "competition" (contests, challenges, hackathons, olympiads, awards you compete for); "application" (scholarships, programs, internships, fellowships, jobs, anything you apply to); "event" (concerts, camps, shows, festivals, games, classes, workshops, meetups, anything you attend); "release" (launches, drops, premieres, new episodes, album, movie or product releases); "deal" (sales, discounts, promo codes, giveaways); "deadline" (any other due date: registration, tickets on sale, payment, RSVP, submission); "other" for anything else
+- date: the one date to put on the calendar, as YYYY-MM-DD, or null if the post gives none. For anything you apply, register or sign up for, use that deadline if the post gives one, else the day it happens. For events, the day it happens (the first day if it runs several days). For releases, the release day. For deals, the last day if given, else the first day. Resolve dates without a year (like "Jan 15") to the next upcoming date on or after today. If only a month is given, use the last day of that month for a deadline and the 1st for anything else.
+- date_is: "deadline" if the date is a deadline to act by, "event" if it's the day something happens or starts, "release" if it's when something comes out, "ends" if it's when a deal or offer ends
+- date_text: exactly what the post says about the date(s), including any times ("" if nothing)
+- opens: only when date is null: the date applications, registration or tickets open, if the post says (e.g. "expected to open in early February" -> the 1st of that month, "mid February" -> the 15th, "late February" -> the 20th, "February" -> the 1st), as YYYY-MM-DD resolved to the next upcoming date. Otherwise null.
+- details: 1-2 lines: what it is, who it's for, the time and place if given, prizes, price or what you get, key requirements
+- link: the sign-up, ticket or info link if one is shown (in the images or caption), else null. Don't make one up.
 
 Caption:
 """
@@ -404,13 +419,24 @@ ${caption || "(no caption)"}
 """`;
 }
 
+/** Asked again when the first read found nothing. */
+const LOOK_AGAIN = `
+
+You may have been too strict. Look again at every image and the caption: list anything with a date, any event, deadline, sale, release or anything to apply, register or sign up for. Return an empty list only if there is truly nothing like that.`;
+
+export function cleanType(t: unknown): ItemType {
+  return ITEM_TYPES.includes(t as ItemType) ? (t as ItemType) : "other";
+}
+
 function cleanItem(it: any): Item {
+  const date = isDate(it?.date) ? it.date : isDate(it?.deadline) ? it.deadline : null;
   return {
     title: String(it?.title ?? "").trim(),
-    type: it?.type === "competition" ? "competition" : "application",
-    deadline: isDate(it?.deadline) ? it.deadline : null,
-    deadline_text: String(it?.deadline_text ?? ""),
-    opens: !isDate(it?.deadline) && isDate(it?.opens) ? it.opens : null,
+    type: cleanType(it?.type),
+    deadline: date,
+    date_is: dateIs(it ?? {}),
+    deadline_text: String(it?.date_text ?? it?.deadline_text ?? ""),
+    opens: !date && isDate(it?.opens) ? it.opens : null,
     details: String(it?.details ?? ""),
     link: typeof it?.link === "string" && it.link.trim() ? it.link.trim() : null,
   };
@@ -454,14 +480,14 @@ export function completeItems(text: string): any[] {
 
 const key = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "");
 
-/** Same opportunity seen in two overlapping groups of slides: keep one, preferring the one with more dates/links. */
+/** Same thing seen in two overlapping groups of slides: keep one, preferring the one with more dates/links. Same title on different dates stays separate. */
 function merge(lists: Item[][]): Item[] {
   const out: Item[] = [];
   const score = (i: Item) => (i.deadline ? 4 : 0) + (i.opens ? 2 : 0) + (i.link ? 1 : 0) + i.details.length / 1000;
   for (const it of lists.flat()) {
     if (!it.title) continue;
     const k = key(it.title);
-    const j = out.findIndex((o) => key(o.title) === k);
+    const j = out.findIndex((o) => key(o.title) === k && (!o.deadline || !it.deadline || o.deadline === it.deadline));
     if (j < 0) out.push(it);
     else if (score(it) > score(out[j])) out[j] = it;
   }
@@ -517,7 +543,7 @@ async function askClaude(client: Anthropic, images: Img[], firstNo: number, text
 const GROUP = 4; // slides per Claude call when a post has many images
 
 /**
- * Finds the opportunities. Posts with more than 6 images are split into overlapping groups of 4 that Claude reads
+ * Finds every date, event, deadline and opportunity. Posts with more than 6 images are split into overlapping groups of 4 that Claude reads
  * in parallel (much faster than one long answer); results are merged. Anything not finished by `deadlineAt` is
  * dropped, keeping the items that were complete. `notes` gets a line if that happened.
  */
@@ -528,13 +554,25 @@ export async function findItems(images: Img[], caption: string, mediaNote: strin
   const groups: { from: number; imgs: Img[] }[] = [];
   if (images.length <= 6) groups.push({ from: 0, imgs: images });
   else for (let i = 0; i < images.length - 1; i += GROUP - 1) groups.push({ from: i, imgs: images.slice(i, i + GROUP) });
-  const results = await Promise.allSettled(
-    groups.map((g) => {
-      const part = groups.length > 1 ? `These are images ${g.from + 1}-${g.from + g.imgs.length} of the ${images.length} in the post (the rest are read separately, so only list what these images and the caption show). ` : "";
-      return askClaude(client, g.imgs, g.from + 1, prompt(today, caption, part + mediaNote), deadlineAt);
-    }),
-  );
-  const ok = results.filter((r): r is PromiseFulfilledResult<{ items: Item[]; cut: boolean }> => r.status === "fulfilled");
+  const read = (extra: string) =>
+    Promise.allSettled(
+      groups.map((g) => {
+        const part = groups.length > 1 ? `These are images ${g.from + 1}-${g.from + g.imgs.length} of the ${images.length} in the post (the rest are read separately, so only list what these images and the caption show). ` : "";
+        return askClaude(client, g.imgs, g.from + 1, prompt(today, caption, part + mediaNote) + extra, deadlineAt);
+      }),
+    );
+  let results = await read("");
+  let ok = results.filter((r): r is PromiseFulfilledResult<{ items: Item[]; cut: boolean }> => r.status === "fulfilled");
+  // Nothing found but there's time left: ask once more, telling Claude to be less strict.
+  if (ok.length && ok.every((r) => !r.value.items.some((it) => it.title)) && deadlineAt - Date.now() > 10_000) {
+    const again = await read(LOOK_AGAIN);
+    const ok2 = again.filter((r): r is PromiseFulfilledResult<{ items: Item[]; cut: boolean }> => r.status === "fulfilled");
+    if (ok2.some((r) => r.value.items.some((it) => it.title))) {
+      notes.push("Found on a second look.");
+      results = again;
+      ok = ok2;
+    }
+  }
   if (!ok.length) throw (results[0] as PromiseRejectedResult).reason;
   const failed = results.length - ok.length;
   if (failed) notes.push(`${failed} of ${results.length} groups of slides couldn't be read (${(results.find((r) => r.status === "rejected") as PromiseRejectedResult).reason?.message}).`);

@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { LABEL, destination, longDate, send, type Entry } from "../_destinations.js";
-import { body, cleanUrl, importAuthorized, importToken, plannedDate, shortDate, todayET, withLabels } from "../_instagram.js";
+import { body, cleanType, cleanUrl, dateIs, importAuthorized, importToken, plannedDate, shortDate, todayET, withLabels } from "../_instagram.js";
 
 // POST /api/instagram/confirm  (token in the body as `token`, or Authorization: Bearer <IMPORT_TOKEN>, or ?token=)
 // Body, either:
@@ -58,15 +58,15 @@ async function handle(req: VercelRequest, res: VercelResponse) {
     const said = String(it?.deadline_text ?? "").trim();
     const link = it?.link ? String(it.link).trim() : null;
     const notes = [
-      plan.kind === "opens" ? "Opens around this date, check for the real deadline." : plan.kind === "none" ? "No deadline found, check the post." : "",
+      plan.kind === "opens" ? "Opens around this date, check for the real date." : plan.kind === "none" ? "No date found, check the post." : "",
       String(it?.details ?? "").trim(),
-      said ? `${plan.kind === "due" ? "Deadline" : "Post says"}: ${said}` : "",
-      link ? `Sign up: ${link}` : "",
+      said ? `${plan.kind === "due" && dateIs(it ?? {}) === "deadline" ? "Deadline" : "Post says"}: ${said}` : "",
+      link ? `Link: ${link}` : "",
       source ? `Instagram: ${source}` : "",
     ]
       .filter(Boolean)
       .join("\n");
-    entries.push({ title, date: plan.date, kind: plan.kind, type: it?.type === "competition" ? "competition" : "application", notes, link, source });
+    entries.push({ title, date: plan.date, kind: plan.kind, type: cleanType(it?.type), notes, link, source });
   }
 
   const r = await send(entries);

@@ -5,7 +5,7 @@ export type Entry = {
   title: string;
   date: string; // YYYY-MM-DD
   kind: "due" | "opens" | "none";
-  type: "competition" | "application";
+  type: string; // competition, application, event, release, deal, deadline or other
   notes: string;
   link: string | null;
   source: string | null;
@@ -76,7 +76,7 @@ async function toTodoist(entries: Entry[]): Promise<Result> {
       description: e.notes,
       due_date: e.date,
       priority: e.kind === "due" ? 4 : 2,
-      labels: [e.type === "competition" ? "competition" : "application"],
+      labels: [e.type || "other"],
     };
     if (project) task.project_id = project;
     await todoist("/tasks", { method: "POST", body: JSON.stringify(task) });
@@ -157,7 +157,7 @@ async function toNotion(entries: Entry[]): Promise<Result> {
       [s.title]: { title: rich(e.title) },
       [s.date]: { date: { start: e.date } },
     };
-    const typeLabel = e.type === "competition" ? "Competition" : "Application";
+    const typeLabel = (e.type || "other").charAt(0).toUpperCase() + (e.type || "other").slice(1);
     if (s.type) properties[s.type.name] = s.type.kind === "select" ? { select: { name: typeLabel } } : { multi_select: [{ name: typeLabel }] };
     if (s.url && e.link) properties[s.url] = { url: e.link };
     if (s.text && e.notes) properties[s.text] = { rich_text: rich(e.notes) };
