@@ -1,6 +1,6 @@
 # Insta Deadlines
 
-See a post about a competition, scholarship or program on Instagram? Tap **Share**, then **Add Deadlines**. It reads the caption, every slide of a slideshow and the video of a reel, finds each deadline, lets you pick which ones you want, and adds them to **your own** Google Calendar, Apple Calendar, Todoist or Notion.
+See a post about a competition, scholarship, camp, concert, launch, sale or anything else with a date on Instagram? Tap **Share**, then **Add Deadlines**. It reads the caption, every slide of a slideshow and the video of a reel, finds every date, event and deadline in it, lets you pick which ones you want, and adds them to **your own** Google Calendar, Apple Calendar, Todoist or Notion.
 
 It runs on your own free Vercel account with your own keys. Nobody else sees your deadlines.
 
@@ -37,7 +37,7 @@ It runs on your own free Vercel account with your own keys. Nobody else sees you
 
 **Notion database:** make a database with a **Name** column and a **Date** column (call it Deadline). Optional columns it fills in if they exist: **Type** (select), **Link** (URL), **Notes** (text). Open the database as a full page, click **...** > **Connections** > add your integration. Then copy the page link (Share > Copy link) and use it as `NOTION_DATABASE_ID`.
 
-**Todoist:** tasks go to your Inbox with a due date, priority 1 for real deadlines, and a `competition` or `application` label. To use another project, add `TODOIST_PROJECT_ID` (the number at the end of the project's web link).
+**Todoist:** tasks go to your Inbox with a due date, priority 1 for real deadlines, and a label for what it is (`competition`, `application`, `event`, `release`, `deal`, `deadline` or `other`). To use another project, add `TODOIST_PROJECT_ID` (the number at the end of the project's web link).
 
 Optional settings, in Vercel > your project > Settings > Environment Variables (redeploy after changing):
 - `TIMEZONE`: like `America/Chicago` or `Europe/London`. Default `America/New_York`.
